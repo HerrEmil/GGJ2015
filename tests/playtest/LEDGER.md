@@ -475,3 +475,23 @@ bug**. Same applies to the intro art sequence.
   (`bubbleTotal` up to 13) — already recorded, not re-filed.
 
 **Gate:** `npx playwright test` → **10/10 passed**, unchanged. Repo left clean.
+
+---
+
+## 2026-12-26 — both open fix candidates above are fixed
+
+- **Touch panning NaN** (the 2026-07-17 run 2 entry): fixed in
+  `makeSceneMovable.js` by reading the coordinate from `e.touches[0]`. It reads
+  `clientX`, not `screenX`: the page has no viewport meta, so a phone draws it
+  scaled down and `screenX` deltas moved the scene only a fraction of the
+  finger's travel (measured 0.83x in an 812px-wide emulated phone).
+  Regression: `regression-touch-pan.spec.ts`.
+- **`currentLayer` desync on scene switch** (the 2026-07-17 entry): fixed with
+  variant B only, the `has-bubble` gate on the arrow keys in `arrowButtons.js`,
+  since that is the only reachable way in. Variant A was not applied.
+  Regression: `regression-arrow-keys-during-bubble.spec.ts`.
+
+Still open, unchanged: a pan that starts on a clickable target activates it on
+release (mouse only), and the bubble DOM leak.
+
+**Gate:** `npx playwright test` → 11 passed.
