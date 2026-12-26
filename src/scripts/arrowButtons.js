@@ -39,6 +39,8 @@ document.addEventListener("keyup", ({ keyCode }) => {
 });
 
 document.addEventListener("keyup", ({ keyCode }) => {
+  // Same rule as the on-screen nav arrows: no layer switching behind a bubble.
+  if (document.body.classList.contains("has-bubble")) return;
   if (keyCode === 38) switchLayer("up");
   if (keyCode === 40) switchLayer("down");
 });
