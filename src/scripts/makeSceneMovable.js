@@ -8,12 +8,19 @@ function enableArrowKeyPanning(panCallback) {
   }
 }
 
+// A TouchEvent has no coordinates of its own: they are on its touch point.
+// clientX is in page pixels, like the layer offsets, so the scene follows the
+// finger even when a phone draws the page scaled down (screenX would not).
+function pointerX(e) {
+  return e.touches ? e.touches[0].clientX : e.screenX;
+}
+
 function onMouseDrag(callback) {
   const body = document.body;
   let startX;
   body.addEventListener(normalizedEvents.down, mouseDown);
   function mouseDown(e) {
-    startX = e.screenX;
+    startX = pointerX(e);
     e.stopPropagation();
     e.cancelBubble = true;
     window.addEventListener(normalizedEvents.move, drag);
@@ -24,8 +31,9 @@ function onMouseDrag(callback) {
     window.removeEventListener(normalizedEvents.up, mouseUp);
   }
   function drag(e) {
-    const diffX = e.screenX - startX;
-    startX = e.screenX;
+    const x = pointerX(e);
+    const diffX = x - startX;
+    startX = x;
     callback(diffX, e);
   }
 }
