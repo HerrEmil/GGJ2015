@@ -495,3 +495,24 @@ Still open, unchanged: a pan that starts on a clickable target activates it on
 release (mouse only), and the bubble DOM leak.
 
 **Gate:** `npx playwright test` → 11 passed.
+
+---
+
+## 2026-12-27 — pan-release click and the missing viewport meta are fixed
+
+- **A mouse pan that starts on a clickable target activated it on release**
+  (open since 2026-07): the middle layer follows the pointer 1:1, so the release
+  landed on the tent again and the browser reported a click. `onMouseDrag` in
+  `makeSceneMovable.js` now counts the distance panned and swallows the click
+  when it is over 5px and inside a `.layer`. Bubbles, the layer arrows and touch
+  are untouched. Regression: `regression-pan-release-click.spec.ts`.
+- **No viewport meta:** a phone held upright laid the page out 980px wide and
+  drew it at 40%, so the 50px layer arrows were about 20px on screen and a text
+  hint about 12px. `index.html` now has `width=device-width, initial-scale=1`;
+  the scene is sized in vw/vh and looks the same. This also removes the scaled
+  page the 2026-12-26 entry describes. Regression:
+  `regression-phone-viewport.spec.ts`.
+
+Still open, unchanged: the bubble DOM leak.
+
+**Gate:** `npx playwright test` → 14 passed.
