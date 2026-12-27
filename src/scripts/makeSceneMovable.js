@@ -15,12 +15,25 @@ function pointerX(e) {
   return e.touches ? e.touches[0].clientX : e.screenX;
 }
 
+// A press that moves further than this is a pan, not a click.
+const PAN_CLICK_SLOP = 5;
+
 function onMouseDrag(callback) {
   const body = document.body;
   let startX;
+  let panned = 0;
   body.addEventListener(normalizedEvents.down, mouseDown);
+  // The middle layer follows the pointer 1:1, so a mouse pan that starts on the
+  // tent or a tree also ends on it and the browser reports a click there. Only
+  // the scene is guarded: bubbles and the layer arrows keep every click. A
+  // finger needs no guard, the browser sends no click after a touch that moved.
+  window.addEventListener("click", swallowClickAfterPan, true);
+  function swallowClickAfterPan(e) {
+    if (panned > PAN_CLICK_SLOP && e.target.closest(".layer")) e.stopPropagation();
+  }
   function mouseDown(e) {
     startX = pointerX(e);
+    panned = 0;
     e.stopPropagation();
     e.cancelBubble = true;
     window.addEventListener(normalizedEvents.move, drag);
@@ -34,6 +47,7 @@ function onMouseDrag(callback) {
     const x = pointerX(e);
     const diffX = x - startX;
     startX = x;
+    if (!e.touches) panned += Math.abs(diffX);
     callback(diffX, e);
   }
 }
