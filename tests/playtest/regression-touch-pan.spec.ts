@@ -48,8 +48,7 @@ test("a touch drag pans the scene instead of poisoning the pan position with NaN
 
   const after = await panState(page);
   expect(Number.isFinite(after.ratio)).toBe(true);
-  // The scene follows the finger: 200px left, although the phone-sized page is
-  // drawn scaled down (the page has no viewport meta, so screen px != page px).
+  // The scene follows the finger: 200px left.
   expect(after.left - before.left).toBeCloseTo(-200, 0);
 
   // And the pan is still alive afterwards: the arrow keys share the same state.
