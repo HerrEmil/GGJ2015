@@ -51,21 +51,26 @@ function applyPosition() {
   }
 }
 
+function panScene(diffX) {
+  const state = _sceneState;
+  state.positionRatio = Math.max(-2, Math.min(0, state.positionRatio + diffX / state.width));
+  applyPosition();
+}
+
 // `layers` defaults to the container's active triple; switchLayer overrides it
 // because during its fade the leaving layer still carries its old type class,
 // so a re-query mid-transition would grab the wrong element.
 function makeSceneMovable(container, layers = activeLayers(container)) {
+  // Only the middle layer is playable. Pointer-events alone doesn't stop Tab.
+  container.querySelectorAll(".layer").forEach((layer) => {
+    layer.inert = layer !== layers[1];
+  });
   if (!_sceneState) {
     // Position stored as ratio of container width (-2 to 0), resize-independent
     _sceneState = { positionRatio: -1, layers, container, width: container.offsetWidth };
 
-    function drag(diffX) {
-      const state = _sceneState;
-      state.positionRatio = Math.max(-2, Math.min(0, state.positionRatio + diffX / state.width));
-      applyPosition();
-    }
-    onPointerDrag(drag);
-    enableArrowKeyPanning(drag);
+    onPointerDrag(panScene);
+    enableArrowKeyPanning(panScene);
     window.addEventListener('resize', function() {
       _sceneState.width = _sceneState.container.offsetWidth;
       applyPosition();

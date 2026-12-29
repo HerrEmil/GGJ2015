@@ -8,7 +8,7 @@ body{
     position: absolute;
     width: min(100vw, calc(100vh * 16 / 9));
     height: min(100vh, calc(100vw * 9 / 16));
-    overflow: hidden;
+    overflow: clip;
     top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     background-color: #FBE4A8;
@@ -53,6 +53,28 @@ body{
     pointer-events: none;
 }
 
+button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+button:focus-visible, [role="button"]:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+}
+#day :focus-visible {
+    outline-color: #202a31;
+}
+.bubble:focus-visible {
+    outline-offset: -6px;
+    box-shadow: inset 0 0 0 7px #202a31;
+}
+.full .nav-arrow:focus-visible {
+    clip-path: none;
+    background: transparent;
+}
 .bubble {
     position: absolute;
     top: 0;

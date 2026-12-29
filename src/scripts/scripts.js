@@ -57,6 +57,8 @@ function switchLayer(direction) {
     return;
   }
 
+  const moveFocus = document.activeElement.closest(".layer");
+
   // Remove old type classes only from layers that stay visible (not the leaving one)
   if (currentBackground !== leavingLayer)
     document.getElementById(currentBackground).classList.remove("layer--half");
@@ -91,4 +93,5 @@ function switchLayer(direction) {
   });
 
   makeSceneMovable(document.getElementById(dayOrNight), layers);
+  if (moveFocus) layers[1].querySelector('[role="button"]')?.focus();
 }

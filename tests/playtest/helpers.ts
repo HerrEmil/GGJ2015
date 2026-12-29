@@ -14,7 +14,7 @@ export async function bootGame(page: Page) {
 /** Remove every bubble, so a following assertion counts only what it triggers. */
 export function clearBubbles(page: Page) {
   return page.evaluate(() =>
-    document.querySelectorAll(".bubble").forEach((b) => b.remove()),
+    document.querySelectorAll<HTMLButtonElement>(".bubble").forEach((b) => b.click()),
   );
 }
 

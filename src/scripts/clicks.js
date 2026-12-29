@@ -19,11 +19,33 @@ function clickHandler(id) {
   }
 }
 
+const targetNames = {
+  tent: "Tent", tent_2_: "Tent",
+  dead_x5F_tree_3_: "Dead tree", dead_x5F_tree_4_: "Dead tree",
+  wolf_1_: "Wolf", wolf_2_: "Wolf",
+  bag: "Bag",
+};
+
 function handleClicks(f, ids) {
   ids.forEach((id) => {
-    const querySelector = `#${id}`;
-    f.select(querySelector).click(() => {
-      clickHandler(id);
+    if (!targetNames[id]) return;
+    const target = f.select(`#${id}`).node;
+    target.setAttribute("role", "button");
+    target.setAttribute("aria-label", targetNames[id]);
+    target.setAttribute("tabindex", "0");
+    target.addEventListener("click", () => clickHandler(id));
+    target.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) clickHandler(id);
+    });
+    target.addEventListener("focus", () => {
+      if (!target.matches(":focus-visible")) return;
+      const rect = target.getBoundingClientRect();
+      const scene = _sceneState.container.getBoundingClientRect();
+      if (rect.left < scene.left || rect.right > scene.right) {
+        panScene(scene.left + scene.width / 2 - rect.left - rect.width / 2);
+      }
     });
   });
 }
