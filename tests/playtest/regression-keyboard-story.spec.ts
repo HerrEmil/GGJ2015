@@ -25,6 +25,9 @@ test("play through day and night with only the keyboard", async ({ page }) => {
   await press("Enter");
   await expect(page.locator("button.bubble").first()).toHaveAccessibleName("We are in the desert.");
   await read("01", "02", "03", "04");
+  // Snap.load inserts the interactive SVG groups after the page load event.
+  await expect(page.getByRole("button", { name: "Tent" })).toBeVisible();
+  await expect(page.locator("#day-4 [role=button]")).toHaveCount(1);
   await press("Tab");
   await target("Tent");
   await press("Enter");
@@ -39,6 +42,9 @@ test("play through day and night with only the keyboard", async ({ page }) => {
   await press("Enter");
   await read("08", "28");
 
+  await expect(page.getByRole("button", { name: "Tent" })).toBeVisible();
+  await expect(page.locator("#night-4 [role=button]")).toHaveCount(2);
+  await expect(page.locator("#night-3 [role=button]")).toHaveCount(1);
   await press("Tab");
   await target("Tent");
   await press("ArrowUp");
@@ -58,11 +64,37 @@ test("play through day and night with only the keyboard", async ({ page }) => {
   await target("Wolf");
 });
 
+test("a late tent stays reachable without stealing focus from the layer control", async ({ page }) => {
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/mgj-06.svg", async route => {
+    await ready;
+    await route.continue();
+  });
+  await page.goto("/");
+  const up = page.getByRole("button", { name: "Move up a layer" });
+  try {
+    for (let i = 0; i < 5; i++) await page.mouse.click(640, 360);
+    await page.keyboard.press("Tab");
+    await expect(up).toBeFocused();
+  } finally {
+    release();
+  }
+  const tent = page.getByRole("button", { name: "Tent" });
+  await expect(tent).toBeVisible();
+  await expect(up).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(tent).toBeFocused();
+});
+
 test("the layer controls skip hidden objects and a locked hint returns focus", async ({ page }) => {
   await page.goto("/");
   for (let i = 0; i < 5; i++) await page.mouse.click(640, 360);
+  const tent = page.getByRole("button", { name: "Tent" });
+  await expect(tent).toBeVisible();
+  await expect(page.locator("#day-4 [role=button]")).toHaveCount(1);
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Tent" })).toBeFocused();
+  await expect(tent).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Move up a layer" })).toBeFocused();
   await page.keyboard.press("Space");
