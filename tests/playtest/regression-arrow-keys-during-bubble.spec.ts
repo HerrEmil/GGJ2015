@@ -67,3 +67,16 @@ test("ArrowUp is ignored while a bubble is up, so night opens on the layer it wa
   expect(await page.evaluate(() => currentLayer)).toBe(4);
   expect(await layerState(page, "night")).toEqual({ clickable: ["night-4"], doubled: [] });
 });
+
+test("switching windows stops a held pan key even if its release goes elsewhere", async ({ page }) => {
+  await bootGame(page);
+  await dismissBubbles(page);
+  const left = () => page.locator("#day-5").evaluate((el) => parseFloat((el as HTMLElement).style.left));
+  const start = await left();
+  await page.keyboard.down("ArrowLeft");
+  await expect.poll(left).toBeGreaterThan(start);
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  const stopped = await left();
+  await page.waitForTimeout(100);
+  expect(await left()).toBe(stopped);
+});

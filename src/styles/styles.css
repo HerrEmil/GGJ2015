@@ -13,6 +13,7 @@ body{
     transform: translate(-50%, -50%);
     background-color: #FBE4A8;
     cursor: grab;
+    touch-action: pan-y pinch-zoom;
 }
 .full:active {
     cursor: grabbing;

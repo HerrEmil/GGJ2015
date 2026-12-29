@@ -1,55 +1,33 @@
-function enableArrowKeyPanning(panCallback) {
-  setInterval(isKeyPressed, 16);
-  function isKeyPressed() {
-    keys.forEach((key) => {
-      if (key.isPressed() === 37) panCallback(3);
-      if (key.isPressed() === 39) panCallback(-3);
-    });
-  }
-}
-
-// A TouchEvent has no coordinates of its own: they are on its touch point.
-// clientX is in page pixels, like the layer offsets, so the scene follows the
-// finger even when a phone draws the page scaled down (screenX would not).
-function pointerX(e) {
-  return e.touches ? e.touches[0].clientX : e.screenX;
-}
-
-// A press that moves further than this is a pan, not a click.
+// The middle layer follows the pointer, so a drag can start and end on
+// the same story target. Suppress that click while allowing small slips.
 const PAN_CLICK_SLOP = 5;
 
-function onMouseDrag(callback) {
-  const body = document.body;
-  let startX;
+function onPointerDrag(pan) {
+  let pointer;
+  let lastX;
   let panned = 0;
-  body.addEventListener(normalizedEvents.down, mouseDown);
-  // The middle layer follows the pointer 1:1, so a mouse pan that starts on the
-  // tent or a tree also ends on it and the browser reports a click there. Only
-  // the scene is guarded: bubbles and the layer arrows keep every click. A
-  // finger needs no guard, the browser sends no click after a touch that moved.
-  window.addEventListener("click", swallowClickAfterPan, true);
-  function swallowClickAfterPan(e) {
-    if (panned > PAN_CLICK_SLOP && e.target.closest(".layer")) e.stopPropagation();
-  }
-  function mouseDown(e) {
-    startX = pointerX(e);
+  document.body.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    pointer = e.pointerId;
+    lastX = e.clientX;
     panned = 0;
-    e.stopPropagation();
-    e.cancelBubble = true;
-    window.addEventListener(normalizedEvents.move, drag);
-    window.addEventListener(normalizedEvents.up, mouseUp);
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== pointer) return;
+    const dx = e.clientX - lastX;
+    lastX = e.clientX;
+    panned += Math.abs(dx);
+    pan(dx);
+  });
+  function stop(e) {
+    if (e.pointerId === pointer) pointer = undefined;
   }
-  function mouseUp() {
-    window.removeEventListener(normalizedEvents.move, drag);
-    window.removeEventListener(normalizedEvents.up, mouseUp);
-  }
-  function drag(e) {
-    const x = pointerX(e);
-    const diffX = x - startX;
-    startX = x;
-    if (!e.touches) panned += Math.abs(diffX);
-    callback(diffX, e);
-  }
+  window.addEventListener("pointerup", stop);
+  window.addEventListener("pointercancel", stop);
+  window.addEventListener("blur", () => { pointer = undefined; });
+  window.addEventListener("click", (e) => {
+    if (panned > PAN_CLICK_SLOP && e.target.closest(".layer")) e.stopPropagation();
+  }, true);
 }
 
 let _sceneState = null;
@@ -86,7 +64,7 @@ function makeSceneMovable(container, layers = activeLayers(container)) {
       state.positionRatio = Math.max(-2, Math.min(0, state.positionRatio + diffX / state.width));
       applyPosition();
     }
-    onMouseDrag(drag);
+    onPointerDrag(drag);
     enableArrowKeyPanning(drag);
     window.addEventListener('resize', function() {
       _sceneState.width = _sceneState.container.offsetWidth;

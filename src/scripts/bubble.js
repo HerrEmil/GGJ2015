@@ -24,8 +24,8 @@ function bubbleOnce(id, onDismissed) {
   const el = document.createElement("div");
   el.className = "bubble";
   el.addEventListener("click", () => {
-    el.style.display = "none";
-    if (!Array.from(document.querySelectorAll(".bubble")).some(b => b.style.display !== "none")) {
+    el.remove();
+    if (!document.querySelector(".bubble")) {
       document.body.classList.remove("has-bubble");
     }
     onDismissed();

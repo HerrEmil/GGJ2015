@@ -2,21 +2,9 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { bootGame, clearBubbles } from "./helpers";
 
-// Regression: on a touch device normalizedEvents binds touchstart/touchmove,
-// but onMouseDrag read `e.screenX` straight off the event. A TouchEvent has no
-// screenX (it lives on e.touches[0]), so the first touchmove computed
-// `undefined - undefined` = NaN, positionRatio became NaN for the rest of the
-// session (NaN survives the clamp and every later pan, arrow keys included) and
-// the scene could never be panned. The tent and the trees sit off-screen at the
-// starting pan, so the story could not be played on a phone at all.
-// Pre-fix this FAILS (ratio is NaN, layers frozen); post-fix it PASSES.
-
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 812, height: 375 } });
 
-// `_sceneState` and `normalizedEvents` are top-level let/const in the game's
-// scripts: reachable by name from evaluate, but not as window properties.
 declare const _sceneState: { positionRatio: number };
-declare const normalizedEvents: { down: string };
 
 const panState = (page: Page) =>
   page.evaluate(() => ({
@@ -28,9 +16,6 @@ const panState = (page: Page) =>
 test("a touch drag pans the scene instead of poisoning the pan position with NaN", async ({ page }) => {
   await bootGame(page);
   await clearBubbles(page);
-
-  // Guard: the touch path is really the one under test (else this passes vacuously).
-  expect(await page.evaluate(() => normalizedEvents.down)).toBe("touchstart");
 
   const before = await panState(page);
   expect(before.ratio).toBe(-1);
@@ -55,4 +40,15 @@ test("a touch drag pans the scene instead of poisoning the pan position with NaN
   await page.keyboard.down("ArrowLeft");
   await expect.poll(async () => (await panState(page)).ratio).toBeGreaterThan(after.ratio);
   await page.keyboard.up("ArrowLeft");
+});
+
+test("a mouse drag also works on a touch-capable screen", async ({ page }) => {
+  await bootGame(page);
+  await clearBubbles(page);
+  const before = await panState(page);
+  await page.mouse.move(500, 180);
+  await page.mouse.down();
+  await page.mouse.move(300, 180, { steps: 10 });
+  await page.mouse.up();
+  expect((await panState(page)).left - before.left).toBeCloseTo(-200, 0);
 });
